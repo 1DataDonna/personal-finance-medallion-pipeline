@@ -71,6 +71,8 @@ personal-finance-medallion-pipeline/
 │   ├── bronze/
 │   ├── silver/
 │   └── gold/
+├── logs/                       # git-ignored: one log file per pipeline run
+├── run_pipeline.py             # runs every step in order with data-quality checks
 ├── requirements.txt
 └── README.md
 ```
@@ -131,6 +133,34 @@ Dates are `dd/MM/yyyy`. Remove any account numbers before using real data.
 
 ### 5. Run the pipeline
 
+One command runs every step in order, with data-quality checks between layers:
+
+```powershell
+python run_pipeline.py
+```
+
+```
+17:32:33  INFO    CHECK  Bronze rows: 501
+17:32:33  INFO    START  Bronze -> Silver (scripts/bronze_to_silver.py)
+17:32:40  INFO    DONE   Bronze -> Silver in 7.9s
+17:32:40  INFO    CHECK  Silver rows: 501 (0 duplicate(s) removed)
+17:32:40  INFO    START  Silver -> Gold (scripts/silver_to_gold.py)
+17:32:48  INFO    DONE   Silver -> Gold in 7.4s
+17:32:48  INFO    CHECK  Gold: 501 fact rows, 143 merchants, all keys match
+17:32:48  INFO    SUCCESS Pipeline finished in 15.4s
+```
+
+The runner:
+
+- stops at the first failed step, so Gold is never built from incomplete Silver data
+- checks that Bronze exists and has rows, Silver has no more rows than Bronze and
+  no unparseable dates, and every fact row matches a merchant in `dim_merchant`
+- writes Spark's full output to `logs/pipeline_<timestamp>.log` (git-ignored)
+- returns exit code 0 on success and 1 on failure, so a scheduler can detect problems
+- works from any folder, so it can be scheduled with Windows Task Scheduler
+
+The steps can still be run individually:
+
 ```powershell
 python scripts/bronze_to_silver.py
 python scripts/silver_to_gold.py
@@ -159,5 +189,5 @@ python scripts/query_warehouse.py fact_transactions
 - Add a separate **Income** category for credits (`BGC`) and more spending rules
 - Add a `dim_date` table to complete the star schema
 - Replace `monotonically_increasing_id()` with stable surrogate keys
-- Add data-quality checks (row counts, nulls) between layers
-- Orchestrate the steps with a single runner script or Airflow
+- Schedule `run_pipeline.py` with Windows Task Scheduler
+- Orchestrate the steps with Prefect or Airflow
