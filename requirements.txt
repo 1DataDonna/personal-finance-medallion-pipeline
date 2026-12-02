@@ -1,0 +1,7 @@
+# Pipeline
+pyspark==3.5.10   # 3.5.x bundles Hadoop 3.3.x, which matches the Windows winutils build
+duckdb==2.0.1     # local SQL warehouse for querying the Gold layer
+
+# Notebook / exploration
+pandas==3.1.2     # needed for DuckDB's .df() and notebook tables
+ipykernel==7.4.0  # lets Jupyter / VS Code notebooks use this .venv
